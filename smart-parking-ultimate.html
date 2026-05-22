@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartPark — Intelligent Parking System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #060d1a;
+  --surface: #0d1f35;
+  --surface2: #112840;
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --green: #10b981;
+  --red: #ef4444;
+  --orange: #f59e0b;
+  --text: #e2eaf4;
+  --muted: #6b8ba4;
+  --border: rgba(0,212,255,0.15);
+  --card: rgba(13,31,53,0.9);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+body::before { content:''; position:fixed; top:0; left:0; right:0; bottom:0; background: radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.05) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(124,58,237,0.05) 0%, transparent 60%); pointer-events:none; z-index:0; }
+
+/* PAGES */
+.page { display:none; min-height:100vh; position:relative; z-index:1; }
+.page.active { display:flex; flex-direction:column; }
+
+/* ===== LOGIN PAGE ===== */
+#loginPage { justify-content:center; align-items:center; padding:24px; }
+.login-box { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:48px 40px; width:100%; max-width:420px; backdrop-filter:blur(20px); }
+.login-logo { text-align:center; margin-bottom:32px; }
+.login-logo h1 { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.login-logo p { color:var(--muted); font-size:14px; margin-top:4px; }
+.tabs-auth { display:flex; background:var(--surface); border-radius:10px; padding:4px; margin-bottom:28px; }
+.tab-auth { flex:1; padding:10px; text-align:center; border-radius:8px; cursor:pointer; font-size:14px; font-weight:500; color:var(--muted); transition:.3s; }
+.tab-auth.active { background:var(--accent); color:#000; font-weight:700; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; }
+.form-group input { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 16px; color:var(--text); font-size:14px; outline:none; transition:.3s; }
+.form-group input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,212,255,0.1); }
+.btn-primary { width:100%; padding:14px; background:linear-gradient(135deg,var(--accent),#0099bb); border:none; border-radius:10px; color:#000; font-weight:700; font-size:15px; cursor:pointer; transition:.3s; font-family:'Syne',sans-serif; }
+.btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,212,255,0.3); }
+.demo-hint { text-align:center; margin-top:16px; font-size:12px; color:var(--muted); }
+
+/* ===== MAIN APP ===== */
+#appPage { flex-direction:row; }
+.sidebar { width:240px; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:24px 0; position:fixed; left:0; top:0; bottom:0; z-index:100; }
+.sidebar-logo { padding:0 24px 24px; border-bottom:1px solid var(--border); }
+.sidebar-logo h2 { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.sidebar-logo p { font-size:11px; color:var(--muted); margin-top:2px; }
+.nav { padding:16px 0; flex:1; }
+.nav-item { display:flex; align-items:center; gap:12px; padding:12px 24px; cursor:pointer; color:var(--muted); font-size:14px; font-weight:500; transition:.2s; border-left:3px solid transparent; }
+.nav-item:hover { color:var(--text); background:rgba(0,212,255,0.05); }
+.nav-item.active { color:var(--accent); border-left-color:var(--accent); background:rgba(0,212,255,0.08); }
+.nav-item .icon { font-size:18px; width:20px; text-align:center; }
+.sidebar-user { padding:16px 24px; border-top:1px solid var(--border); }
+.sidebar-user .name { font-size:13px; font-weight:600; }
+.sidebar-user .role { font-size:11px; color:var(--muted); }
+.logout-btn { margin-top:8px; padding:8px 12px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); border-radius:8px; color:var(--red); font-size:12px; cursor:pointer; width:100%; text-align:center; transition:.2s; }
+.logout-btn:hover { background:rgba(239,68,68,0.2); }
+
+.main { margin-left:240px; flex:1; padding:28px; overflow-y:auto; min-height:100vh; }
+.section { display:none; }
+.section.active { display:block; }
+.section-title { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; margin-bottom:6px; }
+.section-sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
+
+/* STATS ROW */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.stat-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; position:relative; overflow:hidden; }
+.stat-card::before { content:''; position:absolute; top:0; right:0; width:60px; height:60px; border-radius:50%; opacity:0.1; }
+.stat-card.blue::before { background:var(--accent); }
+.stat-card.purple::before { background:var(--accent2); }
+.stat-card.green::before { background:var(--green); }
+.stat-card.orange::before { background:var(--orange); }
+.stat-card .label { font-size:12px; color:var(--muted); margin-bottom:8px; }
+.stat-card .value { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; }
+.stat-card.blue .value { color:var(--accent); }
+.stat-card.purple .value { color:var(--accent2); }
+.stat-card.green .value { color:var(--green); }
+.stat-card.orange .value { color:var(--orange); }
+.stat-card .sub { font-size:11px; color:var(--muted); margin-top:4px; }
+
+/* CARDS */
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+.card h3 { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; margin-bottom:16px; }
+
+/* LOT CARDS */
+.lots-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-bottom:24px; }
+.lot-card { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:20px; cursor:pointer; transition:.3s; }
+.lot-card:hover { border-color:rgba(0,212,255,0.4); transform:translateY(-2px); }
+.lot-card.selected { border-color:var(--accent); background:rgba(0,212,255,0.06); }
+.lot-card .lot-name { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; margin-bottom:4px; }
+.lot-card .lot-loc { font-size:12px; color:var(--muted); margin-bottom:16px; display:flex; align-items:center; gap:4px; }
+.lot-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.lot-stat { background:var(--surface2); border-radius:8px; padding:10px; text-align:center; }
+.lot-stat .n { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; }
+.lot-stat .l { font-size:10px; color:var(--muted); margin-top:2px; }
+.price-badge { display:inline-block; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); color:var(--green); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; margin-bottom:12px; }
+
+/* SEARCH BAR */
+.search-bar { display:flex; gap:12px; margin-bottom:20px; }
+.search-bar input, .search-bar select { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 16px; color:var(--text); font-size:13px; outline:none; flex:1; }
+.search-bar select { flex:0 0 160px; }
+.search-bar input:focus, .search-bar select:focus { border-color:var(--accent); }
+
+/* SLOTS GRID */
+.slots-wrap { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+.slots-wrap h3 { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; margin-bottom:4px; }
+.slots-wrap p { font-size:12px; color:var(--muted); margin-bottom:16px; }
+.slots-legend { display:flex; gap:16px; margin-bottom:12px; }
+.legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+.legend-dot { width:12px; height:12px; border-radius:3px; }
+.slots-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(48px,1fr)); gap:6px; max-width:600px; }
+.slot { padding:10px 0; border-radius:8px; text-align:center; font-size:13px; font-weight:700; cursor:pointer; transition:.2s; border:1px solid transparent; }
+.slot.free { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.3); color:var(--green); }
+.slot.free:hover { background:rgba(16,185,129,0.3); transform:scale(1.05); }
+.slot.occupied { background:rgba(239,68,68,0.1); border-color:rgba(239,68,68,0.2); color:var(--red); cursor:not-allowed; }
+.slot.selected { background:var(--accent); border-color:var(--accent); color:#000; transform:scale(1.08); }
+
+/* BOOKING FORM */
+.booking-form { background:rgba(0,212,255,0.05); border:1px solid var(--border); border-radius:12px; padding:20px; margin-top:16px; }
+.booking-form h4 { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; margin-bottom:16px; color:var(--accent); }
+.form-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:16px; }
+.form-field { background:var(--surface); border-radius:8px; padding:12px; }
+.form-field .fl { font-size:11px; color:var(--muted); margin-bottom:4px; }
+.form-field .fv { font-size:15px; font-weight:700; }
+.fv.green { color:var(--green); }
+.duration-ctrl { display:flex; align-items:center; gap:8px; }
+.dur-btn { width:28px; height:28px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; transition:.2s; }
+.dur-btn:hover { border-color:var(--accent); color:var(--accent); }
+.book-btn { width:100%; padding:14px; background:linear-gradient(135deg,var(--green),#059669); border:none; border-radius:10px; color:#fff; font-weight:700; font-size:15px; cursor:pointer; transition:.3s; font-family:'Syne',sans-serif; }
+.book-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(16,185,129,0.3); }
+
+/* WALLET */
+.wallet-hero { background:linear-gradient(135deg,rgba(0,212,255,0.1),rgba(124,58,237,0.1)); border:1px solid var(--border); border-radius:16px; padding:28px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; }
+.wallet-balance { font-family:'Syne',sans-serif; font-size:42px; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.wallet-label { font-size:13px; color:var(--muted); margin-bottom:4px; }
+.add-money-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+.add-amount-btn { padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13px; font-weight:600; cursor:pointer; text-align:center; transition:.2s; }
+.add-amount-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+/* PAYMENT */
+.payment-methods { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+.pay-method { background:var(--surface); border:2px solid var(--border); border-radius:10px; padding:16px; text-align:center; cursor:pointer; transition:.3s; }
+.pay-method:hover, .pay-method.selected { border-color:var(--accent); background:rgba(0,212,255,0.06); }
+.pay-method .pm-icon { font-size:24px; margin-bottom:8px; }
+.pay-method .pm-name { font-size:13px; font-weight:600; }
+.upi-input { display:none; margin-top:12px; }
+.upi-input.show { display:block; }
+.pay-confirm-btn { width:100%; padding:14px; background:linear-gradient(135deg,var(--accent2),#5b21b6); border:none; border-radius:10px; color:#fff; font-weight:700; font-size:15px; cursor:pointer; transition:.3s; font-family:'Syne',sans-serif; }
+.pay-confirm-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(124,58,237,0.3); }
+
+/* BOOKINGS LIST */
+.booking-item { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+.booking-item .bi-left .bi-title { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; margin-bottom:6px; }
+.booking-item .bi-left .bi-info { font-size:12px; color:var(--muted); }
+.badge { padding:4px 12px; border-radius:20px; font-size:11px; font-weight:700; }
+.badge.active { background:rgba(16,185,129,0.15); color:var(--green); border:1px solid rgba(16,185,129,0.3); }
+.badge.done { background:rgba(107,139,164,0.15); color:var(--muted); border:1px solid rgba(107,139,164,0.2); }
+.end-btn { padding:8px 16px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:8px; color:var(--red); font-size:12px; font-weight:600; cursor:pointer; transition:.2s; margin-top:8px; }
+.end-btn:hover { background:rgba(239,68,68,0.2); }
+
+/* MAP */
+.map-container { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+.map-view { background:var(--surface2); border-radius:10px; height:300px; position:relative; overflow:hidden; margin-bottom:16px; }
+.map-grid { position:absolute; inset:0; opacity:0.05; background-image:linear-gradient(var(--accent) 1px,transparent 1px),linear-gradient(90deg,var(--accent) 1px,transparent 1px); background-size:40px 40px; }
+.map-pin { position:absolute; cursor:pointer; transition:.2s; }
+.map-pin:hover { transform:scale(1.2); }
+.pin-dot { width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:8px; color:#fff; font-weight:700; }
+.pin-label { position:absolute; top:-28px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.8); border:1px solid var(--border); color:var(--text); font-size:10px; padding:3px 8px; border-radius:6px; white-space:nowrap; opacity:0; transition:.2s; pointer-events:none; }
+.map-pin:hover .pin-label { opacity:1; }
+.map-legend { display:flex; gap:16px; flex-wrap:wrap; }
+.map-lot-card { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px 16px; flex:1; min-width:120px; cursor:pointer; transition:.2s; }
+.map-lot-card:hover { border-color:var(--accent); }
+.map-lot-card .mln { font-size:13px; font-weight:600; margin-bottom:4px; }
+.map-lot-card .mlp { font-size:11px; color:var(--muted); }
+.avail-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+
+/* ADMIN */
+.admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.table { width:100%; border-collapse:collapse; }
+.table th { font-size:11px; color:var(--muted); text-align:left; padding:8px 12px; border-bottom:1px solid var(--border); text-transform:uppercase; letter-spacing:0.5px; }
+.table td { padding:10px 12px; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.04); }
+.table tr:last-child td { border-bottom:none; }
+
+/* REALTIME */
+.realtime-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr)); gap:8px; }
+.rt-slot { border-radius:8px; padding:14px 0; text-align:center; font-size:12px; font-weight:700; transition:.5s; position:relative; overflow:hidden; }
+.rt-slot::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.05),transparent); }
+.rt-slot.free { background:rgba(16,185,129,0.2); color:var(--green); border:1px solid rgba(16,185,129,0.3); }
+.rt-slot.occ { background:rgba(239,68,68,0.15); color:var(--red); border:1px solid rgba(239,68,68,0.2); }
+.pulse { animation:pulse 1s ease; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* NOTIFICATION */
+.notif { position:fixed; top:20px; right:20px; background:var(--surface); border:1px solid var(--green); border-radius:12px; padding:14px 20px; font-size:13px; font-weight:500; z-index:9999; transform:translateX(120%); transition:.4s; max-width:300px; }
+.notif.show { transform:translateX(0); }
+.notif.err { border-color:var(--red); }
+
+/* MSG */
+.msg { display:none; padding:12px 16px; border-radius:10px; font-size:13px; margin-bottom:16px; font-weight:500; }
+.msg.show { display:block; }
+.msg.ok { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:var(--green); }
+.msg.err { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red); }
+
+@media(max-width:768px) {
+  .sidebar { width:60px; }
+  .nav-item span, .sidebar-logo p, .sidebar-logo h2, .sidebar-user .name, .sidebar-user .role, .logout-btn { display:none; }
+  .main { margin-left:60px; padding:16px; }
+  .stats-row { grid-template-columns:1fr 1fr; }
+  .form-row { grid-template-columns:1fr; }
+  .admin-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<!-- ========== LOGIN PAGE ========== -->
+<div id="loginPage" class="page active">
+  <div class="login-box">
+    <div class="login-logo">
+      <h1>🅿 SmartPark</h1>
+      <p>Intelligent Parking Management System</p>
+    </div>
+    <div class="tabs-auth">
+      <div class="tab-auth active" onclick="switchAuth('login')">Login</div>
+      <div class="tab-auth" onclick="switchAuth('signup')">Sign Up</div>
+    </div>
+    <div id="loginForm">
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="raj@example.com" value="raj@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="••••••••" value="password123"/>
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Login to SmartPark</button>
+      <p class="demo-hint">Demo: raj@example.com / password123<br>Admin: admin@smartpark.com / admin123</p>
+    </div>
+    <div id="signupForm" style="display:none">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="signupName" placeholder="Your Name"/>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="signupEmail" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="signupPass" placeholder="Create password"/>
+      </div>
+      <button class="btn-primary" onclick="doSignup()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MAIN APP PAGE ========== -->
+<div id="appPage" class="page">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h2>🅿 SmartPark</h2>
+      <p>Parking Management</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="showSection('dashboard')"><span class="icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" onclick="showSection('explore')"><span class="icon">🔍</span><span>Find Parking</span></div>
+      <div class="nav-item" onclick="showSection('map')"><span class="icon">🗺️</span><span>Map View</span></div>
+      <div class="nav-item" onclick="showSection('wallet')"><span class="icon">💰</span><span>Wallet</span></div>
+      <div class="nav-item" onclick="showSection('bookings')"><span class="icon">📋</span><span>My Bookings</span></div>
+      <div class="nav-item" onclick="showSection('realtime')"><span class="icon">⚡</span><span>Live View</span></div>
+      <div class="nav-item" id="adminNav" style="display:none" onclick="showSection('admin')"><span class="icon">🛡️</span><span>Admin</span></div>
+    </nav>
+    <div class="sidebar-user">
+      <div class="name" id="sidebarName">Raj Kumar</div>
+      <div class="role" id="sidebarRole">User</div>
+      <div class="logout-btn" onclick="doLogout()">Logout</div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="section active">
+      <div class="section-title">Dashboard</div>
+      <div class="section-sub">Welcome back! Here's your parking overview.</div>
+      <div class="stats-row">
+        <div class="stat-card blue">
+          <div class="label">Available Slots</div>
+          <div class="value" id="statAvail">82</div>
+          <div class="sub">Across all lots</div>
+        </div>
+        <div class="stat-card red" style="--accent:var(--red)">
+          <div class="stat-card purple" style="padding:0;border:none;background:none">
+            <div class="label">Occupied Slots</div>
+            <div class="value" id="statOcc">68</div>
+            <div class="sub">Currently parked</div>
+          </div>
+        </div>
+        <div class="stat-card green">
+          <div class="label">Your Wallet</div>
+          <div class="value" id="statWallet">₹5000</div>
+          <div class="sub">Available balance</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="label">Active Bookings</div>
+          <div class="value" id="statBookings">0</div>
+          <div class="sub">Right now</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Parking Lots Overview</h3>
+        <table class="table">
+          <thead><tr><th>Lot Name</th><th>Location</th><th>Available</th><th>Occupied</th><th>Price/hr</th><th>Status</th></tr></thead>
+          <tbody id="dashLotTable"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Recent Bookings</h3>
+        <div id="dashBookings"><p style="color:var(--muted);font-size:13px;">No bookings yet. Find and book a slot!</p></div>
+      </div>
+    </div>
+
+    <!-- EXPLORE / FIND PARKING -->
+    <div id="explore" class="section">
+      <div class="section-title">Find Parking</div>
+      <div class="section-sub">Search and book available parking slots instantly.</div>
+
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="🔍  Search by location or lot name..." oninput="filterLots()"/>
+        <select id="priceFilter" onchange="filterLots()">
+          <option value="">All Prices</option>
+          <option value="30">Under ₹30/hr</option>
+          <option value="50">Under ₹50/hr</option>
+          <option value="100">Under ₹100/hr</option>
+        </select>
+        <select id="availFilter" onchange="filterLots()">
+          <option value="">All Lots</option>
+          <option value="yes">Available Only</option>
+        </select>
+      </div>
+
+      <div id="msg" class="msg"></div>
+      <div class="lots-grid" id="lotsGrid"></div>
+
+      <div id="slotsSection" style="display:none">
+        <div class="slots-wrap">
+          <h3 id="slotsTitle"></h3>
+          <p id="slotsSubtitle"></p>
+          <div class="slots-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:rgba(16,185,129,0.5);border:1px solid var(--green)"></div>Available</div>
+            <div class="legend-item"><div class="legend-dot" style="background:rgba(239,68,68,0.3);border:1px solid var(--red)"></div>Occupied</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Selected</div>
+          </div>
+          <div class="slots-grid" id="slotsGrid"></div>
+        </div>
+
+        <div id="bookingDetails" style="display:none">
+          <div class="booking-form">
+            <h4>📝 Confirm Booking</h4>
+            <div class="form-row">
+              <div class="form-field">
+                <div class="fl">Selected Slot</div>
+                <div class="fv" id="bfSlot">#-</div>
+              </div>
+              <div class="form-field">
+                <div class="fl">Duration</div>
+                <div class="duration-ctrl">
+                  <button class="dur-btn" onclick="changeHours(-1)">−</button>
+                  <span id="bfHours">1</span> hrs
+                  <button class="dur-btn" onclick="changeHours(1)">+</button>
+                </div>
+              </div>
+              <div class="form-field">
+                <div class="fl">Total Cost</div>
+                <div class="fv green" id="bfCost">₹0</div>
+              </div>
+            </div>
+            <button class="book-btn" onclick="bookSlot()">✅ Book Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP VIEW -->
+    <div id="map" class="section">
+      <div class="section-title">Map View</div>
+      <div class="section-sub">Find parking lots near you on the map.</div>
+      <div class="map-container">
+        <div class="map-view">
+          <div class="map-grid"></div>
+          <!-- Map Labels -->
+          <div style="position:absolute;top:12px;left:12px;font-size:11px;color:var(--muted);font-family:'Syne',sans-serif;">New Delhi — Parking Map</div>
+          <!-- Roads -->
+          <div style="position:absolute;top:50%;left:0;right:0;height:2px;background:rgba(255,255,255,0.05)"></div>
+          <div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,0.05)"></div>
+          <!-- Pins -->
+          <div class="map-pin" style="left:30%;top:35%" onclick="mapSelectLot('LOT001')">
+            <div class="pin-label">Downtown — 30 free</div>
+            <div class="pin-dot" style="background:var(--green);width:20px;height:20px;border-radius:50%;border:2px solid #fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">P</div>
+          </div>
+          <div class="map-pin" style="left:65%;top:60%" onclick="mapSelectLot('LOT002')">
+            <div class="pin-label">Mall Parking — 60 free</div>
+            <div class="pin-dot" style="background:var(--green);width:20px;height:20px;border-radius:50%;border:2px solid #fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">P</div>
+          </div>
+          <div class="map-pin" style="left:50%;top:25%" onclick="mapSelectLot('LOT003')">
+            <div class="pin-label">Airport Parking — 5 free</div>
+            <div class="pin-dot" style="background:var(--orange);width:20px;height:20px;border-radius:50%;border:2px solid #fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">P</div>
+          </div>
+          <div class="map-pin" style="left:20%;top:70%" onclick="mapSelectLot('LOT004')">
+            <div class="pin-label">Metro Parking — 0 free</div>
+            <div class="pin-dot" style="background:var(--red);width:20px;height:20px;border-radius:50%;border:2px solid #fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">P</div>
+          </div>
+        </div>
+        <div class="map-legend" id="mapLotCards"></div>
+      </div>
+    </div>
+
+    <!-- WALLET -->
+    <div id="wallet" class="section">
+      <div class="section-title">My Wallet</div>
+      <div class="section-sub">Manage your parking balance and payments.</div>
+      <div class="wallet-hero">
+        <div>
+          <div class="wallet-label">Available Balance</div>
+          <div class="wallet-balance" id="walletBig">₹5,000</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">User: <span id="walletUser">Raj Kumar</span></div>
+        </div>
+        <div style="font-size:48px;">💳</div>
+      </div>
+
+      <div class="card">
+        <h3>Add Money</h3>
+        <div class="add-money-grid">
+          <div class="add-amount-btn" onclick="addMoney(500)">+ ₹500</div>
+          <div class="add-amount-btn" onclick="addMoney(1000)">+ ₹1,000</div>
+          <div class="add-amount-btn" onclick="addMoney(2000)">+ ₹2,000</div>
+          <div class="add-amount-btn" onclick="addMoney(5000)">+ ₹5,000</div>
+        </div>
+        <h3 style="margin-bottom:12px;">Payment Method</h3>
+        <div class="payment-methods">
+          <div class="pay-method selected" id="pm-upi" onclick="selectPayMethod('upi')">
+            <div class="pm-icon">📱</div>
+            <div class="pm-name">UPI</div>
+          </div>
+          <div class="pay-method" id="pm-card" onclick="selectPayMethod('card')">
+            <div class="pm-icon">💳</div>
+            <div class="pm-name">Card</div>
+          </div>
+          <div class="pay-method" id="pm-net" onclick="selectPayMethod('net')">
+            <div class="pm-icon">🏦</div>
+            <div class="pm-name">Net Banking</div>
+          </div>
+        </div>
+        <div class="upi-input show" id="upiInput">
+          <div class="form-group"><label>UPI ID</label><input type="text" placeholder="yourname@upi" id="upiId"/></div>
+        </div>
+        <div class="upi-input" id="cardInput">
+          <div class="form-group"><label>Card Number</label><input type="text" placeholder="1234 5678 9012 3456"/></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group"><label>Expiry</label><input type="text" placeholder="MM/YY"/></div>
+            <div class="form-group"><label>CVV</label><input type="text" placeholder="123"/></div>
+          </div>
+        </div>
+        <div class="upi-input" id="netInput">
+          <div class="form-group"><label>Select Bank</label>
+            <select style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;color:var(--text);font-size:14px;outline:none;">
+              <option>SBI</option><option>HDFC</option><option>ICICI</option><option>Axis</option><option>PNB</option>
+            </select>
+          </div>
+        </div>
+        <button class="pay-confirm-btn" id="payBtn" onclick="confirmPayment()">💰 Add ₹500</button>
+      </div>
+
+      <div class="card">
+        <h3>Transaction History</h3>
+        <div id="txnList"><p style="color:var(--muted);font-size:13px;">No transactions yet.</p></div>
+      </div>
+    </div>
+
+    <!-- MY BOOKINGS -->
+    <div id="bookings" class="section">
+      <div class="section-title">My Bookings</div>
+      <div class="section-sub">All your parking reservations.</div>
+      <div id="bookingsList"><p style="color:var(--muted);font-size:13px;">No bookings yet. Go to Find Parking to book a slot!</p></div>
+    </div>
+
+    <!-- REALTIME VIEW -->
+    <div id="realtime" class="section">
+      <div class="section-title">⚡ Live Slot Monitor</div>
+      <div class="section-sub">Real-time slot status — updates every 3 seconds.</div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3 style="margin:0">Downtown Parking</h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite"></div>
+            <span style="font-size:12px;color:var(--green)">LIVE</span>
+          </div>
+        </div>
+        <div class="realtime-grid" id="realtimeGrid"></div>
+        <div style="margin-top:16px;display:flex;gap:16px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--green)">🟢 Free: <span id="rtFree">-</span></span>
+          <span style="font-size:12px;color:var(--red)">🔴 Occupied: <span id="rtOcc">-</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="admin" class="section">
+      <div class="section-title">🛡️ Admin Dashboard</div>
+      <div class="section-sub">Manage the entire parking system.</div>
+      <div class="stats-row">
+        <div class="stat-card blue"><div class="label">Total Revenue</div><div class="value" id="adminRev">₹0</div></div>
+        <div class="stat-card green"><div class="label">Total Bookings</div><div class="value" id="adminTotBook">0</div></div>
+        <div class="stat-card purple"><div class="label">Total Users</div><div class="value">2</div></div>
+        <div class="stat-card orange"><div class="label">Active Now</div><div class="value" id="adminActive">0</div></div>
+      </div>
+      <div class="admin-grid">
+        <div class="card">
+          <h3>All Bookings</h3>
+          <div id="adminBookings"><p style="color:var(--muted);font-size:13px;">No bookings yet.</p></div>
+        </div>
+        <div class="card">
+          <h3>Lot Management</h3>
+          <table class="table">
+            <thead><tr><th>Lot</th><th>Slots</th><th>Occupied</th><th>Revenue</th></tr></thead>
+            <tbody id="adminLotTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .main -->
+</div><!-- end #appPage -->
+
+<script>
+// ==================== DATA ====================
+const users = [
+  { id:'USER001', name:'Raj Kumar', email:'raj@example.com', pass:'password123', wallet:5000, role:'user' },
+  { id:'ADMIN001', name:'Admin', email:'admin@smartpark.com', pass:'admin123', wallet:0, role:'admin' }
+];
+
+let currentUser = null;
+let wallet = 5000;
+let bookings = [];
+let transactions = [];
+let selectedLot = null;
+let selectedSlot = null;
+let hoursNeeded = 1;
+let selectedPayAmount = 500;
+let selectedPayMethod = 'upi';
+let rtInterval = null;
+
+const lots = [
+  { id:'LOT001', name:'Downtown Parking', location:'Connaught Place, New Delhi', price:50, total:50, occ:20 },
+  { id:'LOT002', name:'Mall Parking', location:'Saket, New Delhi', price:30, total:100, occ:40 },
+  { id:'LOT003', name:'Airport Parking', location:'IGI Airport, New Delhi', price:100, total:200, occ:195 },
+  { id:'LOT004', name:'Metro Parking', location:'Rajiv Chowk, New Delhi', price:20, total:30, occ:30 }
+];
+
+// ==================== AUTH ====================
+function switchAuth(tab) {
+  document.querySelectorAll('.tab-auth').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('signupForm').style.display = tab==='signup'?'block':'none';
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPass').value;
+  const user = users.find(u => u.email===email && u.pass===pass);
+  if (!user) { notify('Invalid email or password!', true); return; }
+  currentUser = user;
+  wallet = user.wallet;
+  startApp();
+}
+
+function doSignup() {
+  const name = document.getElementById('signupName').value;
+  const email = document.getElementById('signupEmail').value;
+  const pass = document.getElementById('signupPass').value;
+  if (!name||!email||!pass) { notify('Please fill all fields!', true); return; }
+  const newUser = { id:'USER'+Date.now(), name, email, pass, wallet:2000, role:'user' };
+  users.push(newUser);
+  currentUser = newUser;
+  wallet = 2000;
+  notify('Account created! Welcome bonus ₹2000 added!');
+  startApp();
+}
+
+function doLogout() {
+  currentUser = null;
+  clearInterval(rtInterval);
+  showPage('loginPage');
+}
+
+function startApp() {
+  showPage('appPage');
+  document.getElementById('sidebarName').textContent = currentUser.name;
+  document.getElementById('sidebarRole').textContent = currentUser.role==='admin' ? '🛡️ Admin' : 'User';
+  document.getElementById('walletUser').textContent = currentUser.name;
+  if (currentUser.role==='admin') document.getElementById('adminNav').style.display='flex';
+  else document.getElementById('adminNav').style.display='none';
+  updateAll();
+  renderMapLots();
+  startRealtime();
+  showSection('dashboard');
+}
+
+// ==================== NAVIGATION ====================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event?.currentTarget?.classList.add('active');
+  if (id==='realtime') startRealtime();
+  else clearInterval(rtInterval);
+  if (id==='admin') updateAdmin();
+}
+
+// ==================== UPDATE ALL ====================
+function updateAll() {
+  const totalAvail = lots.reduce((a,l) => a + (l.total - l.occ), 0);
+  const totalOcc = lots.reduce((a,l) => a + l.occ, 0);
+  const active = bookings.filter(b=>b.status==='ACTIVE').length;
+  document.getElementById('statAvail').textContent = totalAvail;
+  document.getElementById('statOcc').textContent = totalOcc;
+  document.getElementById('statWallet').textContent = '₹'+wallet.toLocaleString();
+  document.getElementById('statBookings').textContent = active;
+  document.getElementById('walletBig').textContent = '₹'+wallet.toLocaleString();
+  renderDashLots();
+  renderDashBookings();
+  renderBookingsList();
+  renderTxnList();
+}
+
+// ==================== DASHBOARD ====================
+function renderDashLots() {
+  const tbody = document.getElementById('dashLotTable');
+  tbody.innerHTML = lots.map(lot => {
+    const avail = lot.total - lot.occ;
+    const status = avail === 0 ? `<span style="color:var(--red)">Full</span>` : avail < 10 ? `<span style="color:var(--orange)">Filling</span>` : `<span style="color:var(--green)">Open</span>`;
+    return `<tr>
+      <td><strong>${lot.name}</strong></td>
+      <td style="color:var(--muted)">${lot.location}</td>
+      <td style="color:var(--green)">${avail}</td>
+      <td style="color:var(--red)">${lot.occ}</td>
+      <td>₹${lot.price}/hr</td>
+      <td>${status}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderDashBookings() {
+  const el = document.getElementById('dashBookings');
+  const recent = bookings.slice(-3).reverse();
+  if (!recent.length) { el.innerHTML = '<p style="color:var(--muted);font-size:13px;">No bookings yet.</p>'; return; }
+  el.innerHTML = recent.map(b => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+      <div>
+        <div style="font-size:13px;font-weight:600">Slot #${b.slotNum} — ${b.lotName}</div>
+        <div style="font-size:11px;color:var(--muted)">${b.duration}hr × ₹${b.price}/hr = ₹${b.cost}</div>
+      </div>
+      <span class="badge ${b.status==='ACTIVE'?'active':'done'}">${b.status}</span>
+    </div>`).join('');
+}
+
+// ==================== EXPLORE ====================
+function renderLots(filter = lots) {
+  const grid = document.getElementById('lotsGrid');
+  grid.innerHTML = filter.map(lot => {
+    const avail = lot.total - lot.occ;
+    return `<div class="lot-card ${selectedLot?.id===lot.id?'selected':''}" onclick="selectLot('${lot.id}')">
+      <div class="lot-name">${lot.name}</div>
+      <div class="lot-loc">📍 ${lot.location}</div>
+      <div class="price-badge">₹${lot.price}/hr</div>
+      <div class="lot-stats">
+        <div class="lot-stat"><div class="n" style="color:var(--green)">${avail}</div><div class="l">Available</div></div>
+        <div class="lot-stat"><div class="n">${lot.total}</div><div class="l">Total</div></div>
+        <div class="lot-stat"><div class="n" style="color:var(--orange)">${Math.round(lot.occ/lot.total*100)}%</div><div class="l">Occupied</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterLots() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const price = document.getElementById('priceFilter').value;
+  const avail = document.getElementById('availFilter').value;
+  let filtered = lots.filter(l => {
+    const matchSearch = l.name.toLowerCase().includes(search) || l.location.toLowerCase().includes(search);
+    const matchPrice = !price || l.price < parseInt(price);
+    const matchAvail = !avail || (l.total - l.occ) > 0;
+    return matchSearch && matchPrice && matchAvail;
+  });
+  renderLots(filtered);
+}
+
+function selectLot(lotId) {
+  selectedLot = lots.find(l => l.id === lotId);
+  selectedSlot = null;
+  hoursNeeded = 1;
+  renderLots();
+  renderSlots();
+  document.getElementById('slotsSection').style.display = 'block';
+  document.getElementById('bookingDetails').style.display = 'none';
+}
+
+function renderSlots() {
+  const avail = selectedLot.total - selectedLot.occ;
+  document.getElementById('slotsTitle').textContent = `Available Slots — ${selectedLot.name}`;
+  document.getElementById('slotsSubtitle').textContent = `${avail} of ${selectedLot.total} slots available`;
+  const grid = document.getElementById('slotsGrid');
+  grid.innerHTML = Array.from({length: selectedLot.total}, (_,i) => {
+    const num = i+1;
+    const isOcc = num > avail;
+    const isSel = selectedSlot?.num === num;
+    const cls = isSel ? 'selected' : isOcc ? 'occupied' : 'free';
+    return `<div class="slot ${cls}" onclick="${isOcc?'':'selectSlot('+num+')'}">${num}</div>`;
+  }).join('');
+}
+
+function selectSlot(num) {
+  selectedSlot = { num };
+  renderSlots();
+  document.getElementById('bookingDetails').style.display = 'block';
+  document.getElementById('bfSlot').textContent = '#'+num;
+  updateBookingCost();
+}
+
+function changeHours(d) {
+  hoursNeeded = Math.max(1, hoursNeeded + d);
+  document.getElementById('bfHours').textContent = hoursNeeded;
+  updateBookingCost();
+}
+
+function updateBookingCost() {
+  const cost = selectedLot.price * hoursNeeded;
+  document.getElementById('bfCost').textContent = '₹'+cost;
+}
+
+function bookSlot() {
+  if (!selectedSlot) return;
+  const cost = selectedLot.price * hoursNeeded;
+  if (wallet < cost) { showMsg('❌ Insufficient balance! Add money to your wallet.', true); return; }
+  wallet -= cost;
+  selectedLot.occ++;
+  const booking = {
+    id: 'BOOK'+Date.now(),
+    slotNum: selectedSlot.num,
+    lotId: selectedLot.id,
+    lotName: selectedLot.name,
+    price: selectedLot.price,
+    duration: hoursNeeded,
+    cost,
+    status: 'ACTIVE',
+    time: new Date().toLocaleString()
+  };
+  bookings.push(booking);
+  transactions.push({ type:'debit', amount:cost, desc:`Parking at ${selectedLot.name} Slot #${selectedSlot.num}`, time: new Date().toLocaleString() });
+  selectedSlot = null;
+  document.getElementById('bookingDetails').style.display = 'none';
+  renderSlots();
+  updateAll();
+  notify('✅ Booking confirmed! Slot #'+booking.slotNum);
+}
+
+function showMsg(text, isErr=false) {
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.className = 'msg show '+(isErr?'err':'ok');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ==================== BOOKINGS LIST ====================
+function renderBookingsList() {
+  const el = document.getElementById('bookingsList');
+  if (!bookings.length) { el.innerHTML = '<p style="color:var(--muted);font-size:13px;">No bookings yet. Go to Find Parking to book a slot!</p>'; return; }
+  el.innerHTML = bookings.slice().reverse().map(b => `
+    <div class="booking-item">
+      <div class="bi-left">
+        <div class="bi-title">Slot #${b.slotNum} — ${b.lotName}</div>
+        <div class="bi-info">${b.duration} hr × ₹${b.price} = ₹${b.cost} | ${b.time}</div>
+        ${b.status==='ACTIVE' ? `<button class="end-btn" onclick="endParking('${b.id}')">🛑 End Parking</button>` : ''}
+      </div>
+      <span class="badge ${b.status==='ACTIVE'?'active':'done'}">${b.status}</span>
+    </div>`).join('');
+}
+
+function endParking(id) {
+  const b = bookings.find(x => x.id===id);
+  if (!b) return;
+  b.status = 'COMPLETED';
+  const lot = lots.find(l => l.id===b.lotId);
+  if (lot) lot.occ = Math.max(0, lot.occ-1);
+  updateAll();
+  notify('Parking ended! Slot released.');
+}
+
+// ==================== WALLET ====================
+function addMoney(amount) {
+  selectedPayAmount = amount;
+  document.getElementById('payBtn').textContent = `💰 Add ₹${amount.toLocaleString()}`;
+}
+
+function selectPayMethod(method) {
+  selectedPayMethod = method;
+  document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('selected'));
+  document.getElementById('pm-'+method).classList.add('selected');
+  document.getElementById('upiInput').className = 'upi-input '+(method==='upi'?'show':'');
+  document.getElementById('cardInput').className = 'upi-input '+(method==='card'?'show':'');
+  document.getElementById('netInput').className = 'upi-input '+(method==='net'?'show':'');
+}
+
+function confirmPayment() {
+  wallet += selectedPayAmount;
+  transactions.push({ type:'credit', amount:selectedPayAmount, desc:`Added via ${selectedPayMethod.toUpperCase()}`, time: new Date().toLocaleString() });
+  updateAll();
+  notify(`✅ ₹${selectedPayAmount.toLocaleString()} added to wallet!`);
+}
+
+function renderTxnList() {
+  const el = document.getElementById('txnList');
+  if (!transactions.length) { el.innerHTML = '<p style="color:var(--muted);font-size:13px;">No transactions yet.</p>'; return; }
+  el.innerHTML = transactions.slice().reverse().map(t => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+      <div>
+        <div style="font-size:13px;font-weight:600">${t.desc}</div>
+        <div style="font-size:11px;color:var(--muted)">${t.time}</div>
+      </div>
+      <div style="font-weight:700;color:${t.type==='credit'?'var(--green)':'var(--red)'}">${t.type==='credit'?'+':'-'}₹${t.amount}</div>
+    </div>`).join('');
+}
+
+// ==================== MAP ====================
+function renderMapLots() {
+  const el = document.getElementById('mapLotCards');
+  el.innerHTML = lots.map(l => {
+    const avail = l.total - l.occ;
+    const color = avail===0 ? 'var(--red)' : avail < 10 ? 'var(--orange)' : 'var(--green)';
+    return `<div class="map-lot-card" onclick="mapSelectLot('${l.id}')">
+      <div class="mln"><div class="avail-dot" style="background:${color}"></div>${l.name}</div>
+      <div class="mlp">₹${l.price}/hr · ${avail} free slots</div>
+    </div>`;
+  }).join('');
+}
+
+function mapSelectLot(lotId) {
+  showSection('explore');
+  document.querySelectorAll('.nav-item')[1].classList.add('active');
+  selectLot(lotId);
+}
+
+// ==================== REALTIME ====================
+function startRealtime() {
+  renderRealtime();
+  clearInterval(rtInterval);
+  rtInterval = setInterval(updateRealtime, 3000);
+}
+
+function renderRealtime() {
+  const lot = lots[0];
+  const avail = lot.total - lot.occ;
+  const grid = document.getElementById('realtimeGrid');
+  grid.innerHTML = Array.from({length:lot.total}, (_,i) => {
+    const isFree = i < avail;
+    return `<div class="rt-slot ${isFree?'free':'occ'}" id="rtslot${i}">${i+1}</div>`;
+  }).join('');
+  document.getElementById('rtFree').textContent = avail;
+  document.getElementById('rtOcc').textContent = lot.occ;
+}
+
+function updateRealtime() {
+  const lot = lots[0];
+  const avail = lot.total - lot.occ;
+  const randomSlot = Math.floor(Math.random() * lot.total);
+  const el = document.getElementById('rtslot'+randomSlot);
+  if (el) { el.classList.add('pulse'); setTimeout(() => el.classList.remove('pulse'), 1000); }
+  document.getElementById('rtFree').textContent = avail;
+  document.getElementById('rtOcc').textContent = lot.occ;
+}
+
+// ==================== ADMIN ====================
+function updateAdmin() {
+  const totalRev = bookings.reduce((a,b) => a+b.cost, 0);
+  const active = bookings.filter(b=>b.status==='ACTIVE').length;
+  document.getElementById('adminRev').textContent = '₹'+totalRev;
+  document.getElementById('adminTotBook').textContent = bookings.length;
+  document.getElementById('adminActive').textContent = active;
+  const el = document.getElementById('adminBookings');
+  if (!bookings.length) { el.innerHTML='<p style="color:var(--muted);font-size:13px;">No bookings yet.</p>'; }
+  else el.innerHTML = bookings.slice().reverse().map(b => `
+    <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px;">
+      <strong>Slot #${b.slotNum}</strong> — ${b.lotName}<br>
+      <span style="color:var(--muted)">₹${b.cost} · ${b.time}</span>
+      <span class="badge ${b.status==='ACTIVE'?'active':'done'}" style="margin-left:8px">${b.status}</span>
+    </div>`).join('');
+  document.getElementById('adminLotTable').innerHTML = lots.map(l => `
+    <tr><td>${l.name}</td><td>${l.total}</td><td>${l.occ}</td><td style="color:var(--green)">₹${bookings.filter(b=>b.lotId===l.id).reduce((a,b)=>a+b.cost,0)}</td></tr>`).join('');
+}
+
+// ==================== NOTIFY ====================
+function notify(msg, isErr=false) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.className = 'notif show '+(isErr?'err':'');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ==================== INIT ====================
+renderLots();
+</script>
+</body>
+</html>
